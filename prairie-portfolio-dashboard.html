@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prairie Capital • Portfolio Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Playfair+Display:wght@700&amp;display=swap');
+    
+    :root {
+      --flw-bg: #F8F4E8;
+      --flw-surface: #F0E9D9;
+      --flw-surface-2: #E8DFCC;
+      --flw-stone: #8C8577;
+      --flw-accent: #9C2A1F;
+      --flw-accent-light: #C65D3B;
+      --flw-wood: #5C4033;
+      --flw-forest: #3D4F3D;
+      --flw-olive: #6B7F5A;
+      --flw-charcoal: #2C2522;
+      --flw-text: #3A322B;
+      --flw-positive: #4A7043;
+      --flw-negative: #9C2A1F;
+    }
+    
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    
+    .heading-serif {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-feature-settings: "kern" "liga" "tnum";
+    }
+
+    .flw-card {
+      background-color: white;
+      border: 1px solid #E8DFCC;
+      transition: transform 0.4s cubic-bezier(0.23, 1.0, 0.32, 1), 
+                  box-shadow 0.4s cubic-bezier(0.23, 1.0, 0.32, 1);
+      border-radius: 16px;
+    }
+    
+    .flw-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 20px 40px rgb(44 37 34 / 0.12), 
+                  0 8px 16px rgb(0 0 0 / 0.08);
+    }
+
+    .metric-value {
+      font-feature-settings: "tnum";
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nav-link {
+      position: relative;
+      transition: color 0.2s ease;
+    }
+    
+    .nav-link:after {
+      content: '';
+      position: absolute;
+      width: 0;
+      height: 1.5px;
+      bottom: -3px;
+      left: 0;
+      background-color: #9C2A1F;
+      transition: width 0.3s cubic-bezier(0.23, 1.0, 0.32, 1);
+    }
+    
+    .nav-link:hover:after,
+    .nav-link.active:after {
+      width: 100%;
+    }
+
+    .section-header {
+      letter-spacing: -0.02em;
+    }
+
+    .organic-shadow {
+      box-shadow: 0 10px 30px rgb(44 37 34 / 0.10), 
+                  0 4px 12px rgb(0 0 0 / 0.06);
+    }
+
+    .flw-table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    
+    .flw-table th {
+      background-color: #F0E9D9;
+      font-weight: 600;
+      color: #5C4033;
+      letter-spacing: 0.5px;
+    }
+    
+    .flw-table td {
+      border-top: 1px solid #E8DFCC;
+    }
+    
+    .flw-table tr:hover {
+      background-color: #F8F4E8;
+    }
+
+    .allocation-bar {
+      height: 10px;
+      background: linear-gradient(to right, #9C2A1F, #C65D3B);
+      border-radius: 9999px;
+      transition: width 0.6s cubic-bezier(0.23, 1.0, 0.32, 1);
+    }
+
+    .chart-container {
+      position: relative;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .prairie-divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #8C8577, transparent);
+    }
+
+    .flw-pill {
+      background-color: #F0E9D9;
+      color: #5C4033;
+      font-size: 0.75rem;
+      padding-left: 0.875rem;
+      padding-right: 0.875rem;
+      padding-top: 0.25rem;
+      padding-bottom: 0.25rem;
+      border-radius: 9999px;
+      font-weight: 500;
+    }
+
+    .data-table-container {
+      scrollbar-width: thin;
+      scrollbar-color: #8C8577 #F0E9D9;
+    }
+  </style>
+</head>
+<body class="bg-[#F8F4E8] text-[#3A322B] overflow-x-hidden">
+  <!-- Low Horizontal Navigation Eave -->
+  <nav class="sticky top-0 z-50 bg-[#F8F4E8]/95 backdrop-blur-lg border-b border-[#8C8577]/30">
+    <div class="max-w-[1400px] mx-auto px-8">
+      <div class="flex items-center justify-between h-20">
+        <!-- Logo -->
+        <div class="flex items-center gap-x-3">
+          <div class="w-10 h-10 bg-[#9C2A1F] flex items-center justify-center rounded-xl shadow-inner">
+            <span class="text-white text-3xl font-bold tracking-tighter">P</span>
+          </div>
+          <div>
+            <div class="font-semibold tracking-tighter text-3xl">Prairie Capital</div>
+            <div class="text-[10px] text-[#8C8577] -mt-1.5 tracking-[2px]">ORGANIC WEALTH MANAGEMENT</div>
+          </div>
+        </div>
+        
+        <!-- Horizontal Navigation -->
+        <div class="hidden md:flex items-center gap-x-9 text-sm font-medium tracking-wider">
+          <a href="#" class="nav-link active text-[#3A322B]">DASHBOARD</a>
+          <a href="#" class="nav-link text-[#5C4033] hover:text-[#3A322B]">PORTFOLIO</a>
+          <a href="#" class="nav-link text-[#5C4033] hover:text-[#3A322B]">ANALYSIS</a>
+          <a href="#" class="nav-link text-[#5C4033] hover:text-[#3A322B]">REPORTS</a>
+        </div>
+        
+        <div class="flex items-center gap-x-4">
+          <!-- User -->
+          <div class="flex items-center gap-x-3 pr-4 border-r border-[#8C8577]/30">
+            <div class="text-right hidden sm:block">
+              <div class="text-sm font-medium">Eleanor Wright</div>
+              <div class="text-xs text-[#8C8577]">Principal • Since 2018</div>
+            </div>
+            <div class="w-9 h-9 bg-[#5C4033] rounded-full flex items-center justify-center ring-2 ring-[#F8F4E8]">
+              <span class="text-white text-sm font-semibold">EW</span>
+            </div>
+          </div>
+          
+          <button onclick="showRebalanceModal()" 
+                  class="hidden md:flex items-center gap-x-2 px-5 py-2.5 text-sm font-medium bg-white border border-[#8C8577]/40 hover:bg-[#F0E9D9] transition-all rounded-2xl">
+            <i class="fa-solid fa-sync-alt mr-1.5"></i>
+            <span>Rebalance</span>
+          </button>
+          
+          <button class="md:hidden p-3 text-[#5C4033]">
+            <i class="fa-solid fa-bars text-xl"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Expansive Summary Header -->
+  <header class="max-w-[1400px] mx-auto px-8 pt-10 pb-8">
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-y-4 mb-8">
+      <div>
+        <div class="flex items-center gap-x-3 mb-2">
+          <div class="flw-pill flex items-center gap-x-2">
+            <div class="w-2 h-2 bg-[#4A7043] rounded-full animate-pulse"></div>
+            <span class="font-medium text-xs tracking-widest">MARKET OPEN • 09:51 IST</span>
+          </div>
+          <div class="text-xs text-[#8C8577]">Last synced: moments ago</div>
+        </div>
+        <h1 class="heading-serif text-6xl lg:text-7xl tracking-tighter text-[#2C2522]">Good morning, Eleanor.</h1>
+        <p class="text-xl text-[#5C4033] mt-2">Your portfolio is growing naturally with the landscape.</p>
+      </div>
+      
+      <div class="flex items-center gap-x-3">
+        <button onclick="window.location.reload()" 
+                class="flex items-center gap-x-2 px-6 py-3 text-sm font-medium border border-[#8C8577]/40 hover:bg-white transition-all rounded-2xl">
+          <i class="fa-solid fa-sync text-sm"></i>
+          <span>Refresh Data</span>
+        </button>
+        <button onclick="exportReport()" 
+                class="flex items-center gap-x-2 px-6 py-3 bg-[#9C2A1F] hover:bg-[#6B1E15] text-white text-sm font-medium transition-all rounded-2xl">
+          <i class="fa-solid fa-download mr-2"></i>
+          <span>Export Report</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Key Metrics Row - Horizontal Emphasis -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <!-- Total Value -->
+      <div class="flw-card p-7 organic-shadow">
+        <div class="flex justify-between items-start mb-4">
+          <div>
+            <div class="metric-label text-[#8C8577]">TOTAL PORTFOLIO VALUE</div>
+            <div class="metric-value text-5xl font-semibold tracking-tighter mt-1 text-[#2C2522]">$2,847,392</div>
+          </div>
+          <div class="text-right">
+            <div class="inline-flex items-center gap-x-1 px-3 py-1 bg-[#E8DFCC] text-[#4A7043] rounded-full text-xs font-medium">
+              <i class="fa-solid fa-arrow-trend-up"></i>
+              <span>+3.2%</span>
+            </div>
+          </div>
+        </div>
+        <div class="text-sm text-[#5C4033]">+$89,240 since last month</div>
+      </div>
+
+      <!-- YTD Return -->
+      <div class="flw-card p-7 organic-shadow">
+        <div class="flex justify-between items-start mb-4">
+          <div>
+            <div class="metric-label text-[#8C8577]">YTD RETURN</div>
+            <div class="metric-value text-5xl font-semibold tracking-tighter mt-1 text-[#4A7043]">+18.4%</div>
+          </div>
+          <i class="fa-solid fa-chart-line text-4xl text-[#4A7043]/30"></i>
+        </div>
+        <div class="flex items-center gap-x-2 text-sm">
+          <span class="text-[#5C4033]">vs S&amp;P 500:</span> 
+          <span class="font-medium text-[#4A7043]">+4.1%</span>
+        </div>
+      </div>
+
+      <!-- Risk Score -->
+      <div class="flw-card p-7 organic-shadow">
+        <div class="flex justify-between items-start mb-4">
+          <div>
+            <div class="metric-label text-[#8C8577]">RISK SCORE</div>
+            <div class="flex items-baseline gap-x-2 mt-1">
+              <div class="metric-value text-5xl font-semibold tracking-tighter text-[#5C4033]">42</div>
+              <div class="text-sm text-[#8C8577]">/ 100</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="flw-pill bg-[#E8DFCC] text-[#5C4033]">MODERATE</div>
+          </div>
+        </div>
+        <div class="text-sm text-[#5C4033]">Well diversified across asset classes</div>
+      </div>
+
+      <!-- Cash Position -->
+      <div class="flw-card p-7 organic-shadow">
+        <div class="flex justify-between items-start mb-4">
+          <div>
+            <div class="metric-label text-[#8C8577]">CASH &amp; EQUIVALENTS</div>
+            <div class="metric-value text-5xl font-semibold tracking-tighter mt-1 text-[#2C2522]">$184,720</div>
+          </div>
+          <i class="fa-solid fa-wallet text-4xl text-[#8C8577]/40"></i>
+        </div>
+        <div class="text-sm text-[#5C4033]">6.5% of portfolio • Ready for opportunities</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1400px] mx-auto px-8 pb-16">
+    <!-- Asset Allocation & Performance Section -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-8 mb-8">
+      
+      <!-- Asset Allocation - Horizontal Emphasis -->
+      <div class="xl:col-span-5 flw-card p-8 organic-shadow">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <div class="text-[#9C2A1F] text-xs tracking-[2px] font-medium">CHAPTER I</div>
+            <h2 class="section-header text-3xl tracking-tighter">Asset Allocation</h2>
+          </div>
+          <button onclick="showAllocationDetails()" class="text-sm text-[#9C2A1F] hover:underline flex items-center gap-x-1">
+            VIEW DETAILS <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>
+          </button>
+        </div>
+        
+        <div class="space-y-5">
+          <!-- Allocation Bars -->
+          <div>
+            <div class="flex justify-between text-sm mb-1.5">
+              <div class="flex items-center gap-x-2"><span class="font-medium">Equities</span> <span class="text-[#8C8577] text-xs">(Domestic + Int'l)</span></div>
+              <div class="font-semibold tabular-nums">58.2%</div>
+            </div>
+            <div class="h-3 bg-[#E8DFCC] rounded-full overflow-hidden">
+              <div class="allocation-bar w-[58.2%]" style="width: 58.2%"></div>
+            </div>
+            <div class="text-xs text-[#8C8577] mt-0.5">$1,657,342</div>
+          </div>
+          
+          <div>
+            <div class="flex justify-between text-sm mb-1.5">
+              <div class="flex items-center gap-x-2"><span class="font-medium">Fixed Income</span></div>
+              <div class="font-semibold tabular-nums">22.8%</div>
+            </div>
+            <div class="h-3 bg-[#E8DFCC] rounded-full overflow-hidden">
+              <div class="allocation-bar w-[22.8%]" style="width: 22.8%; background: linear-gradient(to right, #6B7F5A, #4A7043);"></div>
+            </div>
+            <div class="text-xs text-[#8C8577] mt-0.5">$649,325</div>
+          </div>
+          
+          <div>
+            <div class="flex justify-between text-sm mb-1.5">
+              <div class="flex items-center gap-x-2"><span class="font-medium">Real Assets (REITs + Infrastructure)</span></div>
+              <div class="font-semibold tabular-nums">11.4%</div>
+            </div>
+            <div class="h-3 bg-[#E8DFCC] rounded-full overflow-hidden">
+              <div class="allocation-bar w-[11.4%]" style="width: 11.4%; background: linear-gradient(to right, #5C4033, #8C8577);"></div>
+            </div>
+            <div class="text-xs text-[#8C8577] mt-0.5">$324,600</div>
+          </div>
+          
+          <div>
+            <div class="flex justify-between text-sm mb-1.5">
+              <div class="flex items-center gap-x-2"><span class="font-medium">Alternatives &amp; Private</span></div>
+              <div class="font-semibold tabular-nums">7.6%</div>
+            </div>
+            <div class="h-3 bg-[#E8DFCC] rounded-full overflow-hidden">
+              <div class="allocation-bar w-[7.6%]" style="width: 7.6%; background: linear-gradient(to right, #3D4F3D, #2C2522);"></div>
+            </div>
+            <div class="text-xs text-[#8C8577] mt-0.5">$216,125</div>
+          </div>
+        </div>
+        
+        <div class="mt-6 pt-5 border-t border-[#E8DFCC] flex items-center justify-between text-xs">
+          <div class="text-[#8C8577]">Target allocation maintained within 3% bands</div>
+          <div class="font-medium text-[#4A7043]">On Track</div>
+        </div>
+      </div>
+
+      <!-- Performance Chart -->
+      <div class="xl:col-span-7 flw-card p-8 organic-shadow">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-y-3">
+          <div>
+            <div class="text-[#9C2A1F] text-xs tracking-[2px] font-medium">CHAPTER II</div>
+            <h2 class="section-header text-3xl tracking-tighter">Portfolio Performance</h2>
+          </div>
+          
+          <!-- Time Period Tabs -->
+          <div class="inline-flex bg-[#F0E9D9] rounded-2xl p-1 text-sm">
+            <button onclick="updatePerformanceChart('1M')" class="period-btn px-4 py-1.5 rounded-2xl font-medium active" data-period="1M">1M</button>
+            <button onclick="updatePerformanceChart('3M')" class="period-btn px-4 py-1.5 rounded-2xl font-medium" data-period="3M">3M</button>
+            <button onclick="updatePerformanceChart('6M')" class="period-btn px-4 py-1.5 rounded-2xl font-medium" data-period="6M">6M</button>
+            <button onclick="updatePerformanceChart('1Y')" class="period-btn px-4 py-1.5 rounded-2xl font-medium" data-period="1Y">1Y</button>
+            <button onclick="updatePerformanceChart('ALL')" class="period-btn px-4 py-1.5 rounded-2xl font-medium" data-period="ALL">ALL</button>
+          </div>
+        </div>
+        
+        <div class="chart-container h-[280px]">
+          <canvas id="performanceChart"></canvas>
+        </div>
+        
+        <div class="flex flex-wrap gap-x-6 gap-y-2 mt-5 text-xs">
+          <div class="flex items-center gap-x-2"><span class="inline-block w-3 h-px bg-[#9C2A1F]"></span> <span class="font-medium">Your Portfolio</span></div>
+          <div class="flex items-center gap-x-2"><span class="inline-block w-3 h-px bg-[#6B7F5A]"></span> <span>S&amp;P 500 Benchmark</span></div>
+          <div class="flex items-center gap-x-2"><span class="inline-block w-3 h-px bg-[#8C8577]"></span> <span>60/40 Balanced</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Holdings Table -->
+    <div class="flw-card p-8 organic-shadow mb-8">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <div class="text-[#9C2A1F] text-xs tracking-[2px] font-medium">CHAPTER III</div>
+          <h2 class="section-header text-3xl tracking-tighter">Holdings</h2>
+        </div>
+        <div class="flex items-center gap-x-3">
+          <div class="relative w-72">
+            <input type="text" id="searchInput" placeholder="Search holdings..." 
+                   onkeyup="filterHoldings()"
+                   class="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-[#E8DFCC] focus:border-[#9C2A1F] outline-none rounded-2xl">
+            <i class="fa-solid fa-search absolute left-4 top-3.5 text-[#8C8577]"></i>
+          </div>
+          <button onclick="sortTable()" class="px-4 py-2.5 text-sm border border-[#E8DFCC] hover:bg-[#F0E9D9] rounded-2xl flex items-center gap-x-2">
+            <i class="fa-solid fa-sort"></i>
+            <span class="hidden sm:inline">Sort by Value</span>
+          </button>
+        </div>
+      </div>
+      
+      <div class="data-table-container overflow-x-auto">
+        <table class="flw-table w-full min-w-[900px]">
+          <thead>
+            <tr class="text-left text-xs uppercase tracking-wider">
+              <th class="py-4 px-5 font-semibold rounded-tl-2xl">Ticker</th>
+              <th class="py-4 px-5 font-semibold">Security Name</th>
+              <th class="py-4 px-5 font-semibold text-right">Shares</th>
+              <th class="py-4 px-5 font-semibold text-right">Price</th>
+              <th class="py-4 px-5 font-semibold text-right">Market Value</th>
+              <th class="py-4 px-5 font-semibold text-right">Gain / Loss</th>
+              <th class="py-4 px-5 font-semibold text-center rounded-tr-2xl">% of Portfolio</th>
+            </tr>
+          </thead>
+          <tbody id="holdingsTableBody" class="text-sm">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="mt-4 text-xs text-[#8C8577] flex items-center justify-between">
+        <div>Showing 12 of 47 holdings • Diversified across 8 sectors</div>
+        <button class="text-[#9C2A1F] hover:underline font-medium">View full holdings →</button>
+      </div>
+    </div>
+
+    <!-- Insights & Activity Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <!-- Key Insights -->
+      <div class="lg:col-span-5 flw-card p-8 organic-shadow">
+        <div class="mb-5">
+          <div class="text-[#9C2A1F] text-xs tracking-[2px] font-medium">CHAPTER IV</div>
+          <h3 class="section-header text-2xl tracking-tighter">Key Insights</h3>
+        </div>
+        
+        <div class="space-y-5 text-sm">
+          <div class="flex gap-4">
+            <div class="mt-1 text-[#4A7043]"><i class="fa-solid fa-seedling fa-lg"></i></div>
+            <div>
+              <div class="font-semibold">Strong growth in sustainable holdings</div>
+              <div class="text-[#5C4033] text-xs mt-0.5">ESG portion returned +24.7% YTD, outperforming core equity by 6.3%.</div>
+            </div>
+          </div>
+          
+          <div class="flex gap-4">
+            <div class="mt-1 text-[#9C2A1F]"><i class="fa-solid fa-shield-halved fa-lg"></i></div>
+            <div>
+              <div class="font-semibold">Excellent downside protection</div>
+              <div class="text-[#5C4033] text-xs mt-0.5">Maximum drawdown of only −8.2% during recent volatility — well below benchmark.</div>
+            </div>
+          </div>
+          
+          <div class="flex gap-4">
+            <div class="mt-1 text-[#6B7F5A]"><i class="fa-solid fa-globe fa-lg"></i></div>
+            <div>
+              <div class="font-semibold">International diversification at target</div>
+              <div class="text-[#5C4033] text-xs mt-0.5">Non-US equities now represent 31% of equity sleeve — aligned with long-term plan.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="lg:col-span-7 flw-card p-8 organic-shadow">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <div class="text-[#9C2A1F] text-xs tracking-[2px] font-medium">CHAPTER V</div>
+            <h3 class="section-header text-2xl tracking-tighter">Recent Activity</h3>
+          </div>
+          <button class="text-sm text-[#9C2A1F] hover:underline">View all transactions →</button>
+        </div>
+        
+        <div class="space-y-4 text-sm">
+          <div class="flex justify-between items-center py-3 border-b border-[#E8DFCC]">
+            <div class="flex items-center gap-x-4">
+              <div class="w-9 h-9 bg-[#E8DFCC] rounded-2xl flex items-center justify-center text-[#5C4033]">
+                <i class="fa-solid fa-arrow-down"></i>
+              </div>
+              <div>
+                <div class="font-medium">Purchased 125 shares of <span class="font-semibold">AAPL</span></div>
+                <div class="text-xs text-[#8C8577]">Jan 24, 2026 • Limit order executed</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-semibold text-[#4A7043]">+$28,450</div>
+              <div class="text-xs text-[#8C8577]">at $227.60</div>
+            </div>
+          </div>
+          
+          <div class="flex justify-between items-center py-3 border-b border-[#E8DFCC]">
+            <div class="flex items-center gap-x-4">
+              <div class="w-9 h-9 bg-[#E8DFCC] rounded-2xl flex items-center justify-center text-[#5C4033]">
+                <i class="fa-solid fa-arrow-up"></i>
+              </div>
+              <div>
+                <div class="font-medium">Sold 80 shares of <span class="font-semibold">TSLA</span></div>
+                <div class="text-xs text-[#8C8577]">Jan 18, 2026 • Rebalancing trade</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-semibold text-[#9C2A1F]">−$19,840</div>
+              <div class="text-xs text-[#8C8577]">at $248.00</div>
+            </div>
+          </div>
+          
+          <div class="flex justify-between items-center py-3">
+            <div class="flex items-center gap-x-4">
+              <div class="w-9 h-9 bg-[#E8DFCC] rounded-2xl flex items-center justify-center text-[#5C4033]">
+                <i class="fa-solid fa-dividend"></i>
+              </div>
+              <div>
+                <div class="font-medium">Dividend received from <span class="font-semibold">JNJ</span></div>
+                <div class="text-xs text-[#8C8577]">Jan 12, 2026 • Quarterly distribution</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-semibold text-[#4A7043]">+$3,240</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Minimal Grounded Footer -->
+  <footer class="border-t border-[#8C8577]/30 bg-[#F0E9D9] py-8">
+    <div class="max-w-[1400px] mx-auto px-8 flex flex-col md:flex-row items-center justify-between gap-y-3 text-xs text-[#8C8577]">
+      <div>© Prairie Capital 2026 • Organic Wealth Since 1937</div>
+      <div class="flex gap-x-6">
+        <span>Disclosures</span>
+        <span>Privacy</span>
+        <span>Tax Documents</span>
+        <span>Contact Advisor</span>
+      </div>
+      <div>Designed with intention. Built to endure.</div>
+    </div>
+  </footer>
+
+  <!-- Rebalance Modal -->
+  <div id="rebalanceModal" onclick="if (event.target.id === 'rebalanceModal') hideRebalanceModal()" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-6">
+    <div onclick="event.stopImmediatePropagation()" class="flw-card max-w-lg w-full p-9 organic-shadow">
+      <div class="flex justify-between items-start mb-6">
+        <div>
+          <h3 class="text-3xl tracking-tighter">Suggested Rebalance</h3>
+          <p class="text-sm text-[#8C8577] mt-1">Minor drift detected in 3 positions</p>
+        </div>
+        <button onclick="hideRebalanceModal()" class="text-3xl leading-none text-[#8C8577] hover:text-[#3A322B]">×</button>
+      </div>
+      
+      <div class="space-y-4 mb-8 text-sm">
+        <div class="flex justify-between items-center p-4 bg-[#F8F4E8] rounded-2xl">
+          <div>Reduce <span class="font-semibold">NVDA</span> by 1.8%</div>
+          <div class="font-medium text-[#9C2A1F]">−$51,200</div>
+        </div>
+        <div class="flex justify-between items-center p-4 bg-[#F8F4E8] rounded-2xl">
+          <div>Increase <span class="font-semibold">BND</span> (bonds)</div>
+          <div class="font-medium text-[#4A7043]">+$51,200</div>
+        </div>
+      </div>
+      
+      <div class="flex gap-4">
+        <button onclick="hideRebalanceModal()" class="flex-1 py-3.5 border border-[#8C8577]/40 rounded-2xl font-medium">Cancel</button>
+        <button onclick="executeRebalance()" class="flex-1 py-3.5 bg-[#9C2A1F] text-white rounded-2xl font-medium">Execute Trades</button>
+      </div>
+      <div class="text-center text-[10px] text-[#8C8577] mt-4">Estimated transaction cost: $42 • Tax impact: minimal (long-term holdings)</div>
+    </div>
+  </div>
+
+  <script>
+    // Tailwind script
+    function initializeTailwind() {
+      document.documentElement.style.setProperty('--accent', '#9C2A1F');
+    }
+
+    // Holdings Data
+    const holdingsData = [
+      { ticker: "AAPL", name: "Apple Inc.", shares: 1250, price: 227.60, value: 284500, gain: 18.4, pct: 10.0, gainPositive: true },
+      { ticker: "MSFT", name: "Microsoft Corporation", shares: 680, price: 412.30, value: 280364, gain: 22.1, pct: 9.8, gainPositive: true },
+      { ticker: "NVDA", name: "NVIDIA Corporation", shares: 420, price: 138.50, value: 58170, gain: 41.8, pct: 2.0, gainPositive: true },
+      { ticker: "GOOGL", name: "Alphabet Inc. Class A", shares: 890, price: 168.90, value: 150321, gain: 12.3, pct: 5.3, gainPositive: true },
+      { ticker: "AMZN", name: "Amazon.com Inc.", shares: 510, price: 215.40, value: 109854, gain: -3.7, pct: 3.9, gainPositive: false },
+      { ticker: "JNJ", name: "Johnson & Johnson", shares: 1450, price: 158.20, value: 229390, gain: 7.9, pct: 8.1, gainPositive: true },
+      { ticker: "PG", name: "Procter & Gamble", shares: 920, price: 168.75, value: 155250, gain: 5.2, pct: 5.5, gainPositive: true },
+      { ticker: "BND", name: "Vanguard Total Bond Market ETF", shares: 4850, price: 72.85, value: 353323, gain: 1.4, pct: 12.4, gainPositive: true },
+      { ticker: "VNQ", name: "Vanguard Real Estate ETF", shares: 1870, price: 89.40, value: 167178, gain: -1.8, pct: 5.9, gainPositive: false },
+      { ticker: "GLD", name: "SPDR Gold Shares", shares: 980, price: 234.10, value: 229418, gain: 14.6, pct: 8.1, gainPositive: true },
+      { ticker: "TSLA", name: "Tesla, Inc.", shares: 320, price: 248.00, value: 79360, gain: -8.4, pct: 2.8, gainPositive: false },
+      { ticker: "BRK.B", name: "Berkshire Hathaway Inc. Class B", shares: 410, price: 485.30, value: 198973, gain: 9.7, pct: 7.0, gainPositive: true }
+    ];
+
+    // Populate Holdings Table
+    function populateHoldingsTable(data = holdingsData) {
+      const tbody = document.getElementById('holdingsTableBody');
+      tbody.innerHTML = '';
+      
+      data.forEach(holding => {
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-[#F8F4E8] transition-colors';
+        
+        const gainColor = holding.gainPositive ? 'text-[#4A7043]' : 'text-[#9C2A1F]';
+        const gainIcon = holding.gainPositive ? 'fa-arrow-up' : 'fa-arrow-down';
+        
+        row.innerHTML = `
+          <td class="py-4 px-5 font-semibold text-[#2C2522]">${holding.ticker}</td>
+          <td class="py-4 px-5 text-[#5C4033]">${holding.name}</td>
+          <td class="py-4 px-5 text-right tabular-nums">${holding.shares.toLocaleString()}</td>
+          <td class="py-4 px-5 text-right tabular-nums">$${holding.price.toFixed(2)}</td>
+          <td class="py-4 px-5 text-right font-semibold tabular-nums">$${holding.value.toLocaleString()}</td>
+          <td class="py-4 px-5 text-right">
+            <div class="flex items-center justify-end gap-x-1.5 ${gainColor}">
+              <i class="fa-solid ${gainIcon} text-xs"></i>
+              <span class="font-semibold tabular-nums">${holding.gain > 0 ? '+' : ''}${holding.gain}%</span>
+            </div>
+          </td>
+          <td class="py-4 px-5 text-center">
+            <div class="inline-flex items-center justify-center px-3 py-0.5 text-xs font-medium bg-[#F0E9D9] rounded-full tabular-nums">
+              ${holding.pct}%
+            </div>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // Filter Holdings
+    function filterHoldings() {
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = holdingsData.filter(h => 
+        h.ticker.toLowerCase().includes(searchTerm) || 
+        h.name.toLowerCase().includes(searchTerm)
+      );
+      populateHoldingsTable(filtered);
+    }
+
+    // Simple sort by value
+    let sortDirection = 'desc';
+    function sortTable() {
+      const sorted = [...holdingsData].sort((a, b) => {
+        return sortDirection === 'desc' ? b.value - a.value : a.value - b.value;
+      });
+      sortDirection = sortDirection === 'desc' ? 'asc' : 'desc';
+      populateHoldingsTable(sorted);
+    }
+
+    // Performance Chart
+    let performanceChartInstance = null;
+
+    const chartDataSets = {
+      '1M': {
+        labels: ['Jan 2', 'Jan 9', 'Jan 16', 'Jan 23', 'Jan 30', 'Feb 6'],
+        portfolio: [98.2, 99.1, 100.4, 101.8, 102.3, 103.2],
+        sp500: [99.1, 99.8, 100.9, 101.2, 102.1, 102.8],
+        balanced: [99.5, 99.7, 100.2, 100.8, 101.1, 101.4]
+      },
+      '3M': {
+        labels: ['Nov 1', 'Nov 15', 'Dec 1', 'Dec 15', 'Jan 1', 'Jan 15', 'Feb 1'],
+        portfolio: [94.8, 96.2, 97.9, 99.4, 100.8, 102.1, 103.2],
+        sp500: [95.4, 96.8, 98.3, 99.7, 101.2, 102.0, 102.8],
+        balanced: [96.1, 97.0, 98.2, 99.1, 100.3, 101.0, 101.4]
+      },
+      '6M': {
+        labels: ['Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb'],
+        portfolio: [88.4, 91.2, 93.7, 96.5, 99.1, 101.8, 103.2],
+        sp500: [89.7, 92.1, 94.8, 97.3, 99.8, 101.5, 102.8],
+        balanced: [90.2, 92.5, 94.9, 97.0, 99.2, 100.7, 101.4]
+      },
+      '1Y': {
+        labels: ['Mar 25', 'May 25', 'Jul 25', 'Sep 25', 'Nov 25', 'Jan 26', 'Feb 26'],
+        portfolio: [82.1, 87.4, 91.8, 95.3, 98.7, 101.8, 103.2],
+        sp500: [84.2, 88.9, 93.1, 96.4, 99.2, 101.9, 102.8],
+        balanced: [85.5, 89.7, 93.4, 96.2, 98.9, 100.8, 101.4]
+      },
+      'ALL': {
+        labels: ['2022', '2023', '2024', '2025', '2026 YTD'],
+        portfolio: [68.4, 79.2, 91.5, 98.7, 103.2],
+        sp500: [71.2, 82.8, 95.3, 100.1, 102.8],
+        balanced: [73.8, 84.1, 94.7, 99.2, 101.4]
+      }
+    };
+
+    function createPerformanceChart(period = '1Y') {
+      const ctx = document.getElementById('performanceChart');
+      
+      if (performanceChartInstance) {
+        performanceChartInstance.destroy();
+      }
+      
+      const data = chartDataSets[period];
+      
+      performanceChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              label: 'Your Portfolio',
+              data: data.portfolio,
+              borderColor: '#9C2A1F',
+              borderWidth: 3.5,
+              tension: 0.35,
+              fill: false,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              pointBackgroundColor: '#9C2A1F'
+            },
+            {
+              label: 'S&P 500 Benchmark',
+              data: data.sp500,
+              borderColor: '#6B7F5A',
+              borderWidth: 2.5,
+              borderDash: [3, 2],
+              tension: 0.35,
+              fill: false,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            },
+            {
+              label: '60/40 Balanced',
+              data: data.balanced,
+              borderColor: '#8C8577',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: false,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              mode: 'index',
+              intersect: false,
+              backgroundColor: '#2C2522',
+              titleFont: { size: 12, weight: '600' },
+              bodyFont: { size: 13 },
+              callbacks: {
+                label: (context) => `${context.dataset.label}: ${context.raw.toFixed(1)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: '#E8DFCC', lineWidth: 0.5 },
+              borderColor: '#E8DFCC',
+              ticks: { color: '#8C8577', font: { size: 11 } }
+            },
+            y: {
+              grid: { color: '#E8DFCC', lineWidth: 0.5 },
+              borderColor: '#E8DFCC',
+              ticks: { 
+                color: '#8C8577', 
+                font: { size: 11 },
+                callback: (value) => value + ''
+              }
+            }
+          },
+          elements: {
+            line: { tension: 0.4 },
+            point: { hitRadius: 20 }
+          },
+          interaction: {
+            mode: 'nearest',
+            axis: 'x',
+            intersect: false
+          }
+        }
+      });
+    }
+
+    function updatePerformanceChart(period) {
+      // Update active button
+      document.querySelectorAll('.period-btn').forEach(btn => {
+        btn.classList.remove('active', 'bg-white', 'shadow-sm');
+        if (btn.dataset.period === period) {
+          btn.classList.add('active', 'bg-white', 'shadow-sm');
+        }
+      });
+      
+      if (performanceChartInstance) {
+        const data = chartDataSets[period];
+        performanceChartInstance.data.labels = data.labels;
+        performanceChartInstance.data.datasets[0].data = data.portfolio;
+        performanceChartInstance.data.datasets[1].data = data.sp500;
+        performanceChartInstance.data.datasets[2].data = data.balanced;
+        performanceChartInstance.update();
+      }
+    }
+
+    // Modal functions
+    function showRebalanceModal() {
+      document.getElementById('rebalanceModal').classList.remove('hidden');
+      document.getElementById('rebalanceModal').classList.add('flex');
+    }
+    
+    function hideRebalanceModal() {
+      const modal = document.getElementById('rebalanceModal');
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+    }
+    
+    function executeRebalance() {
+      const modal = document.getElementById('rebalanceModal');
+      modal.innerHTML = `
+        <div class="flw-card max-w-lg w-full p-9 text-center organic-shadow">
+          <div class="mx-auto w-16 h-16 bg-[#4A7043] rounded-full flex items-center justify-center mb-6">
+            <i class="fa-solid fa-check text-white text-4xl"></i>
+          </div>
+          <h3 class="text-3xl tracking-tighter mb-2">Rebalance Complete</h3>
+          <p class="text-[#5C4033]">Your portfolio has been realigned to target allocations. New trade confirmations have been sent to your account.</p>
+          <button onclick="location.reload()" class="mt-8 px-8 py-3 bg-[#9C2A1F] text-white rounded-2xl font-medium">Return to Dashboard</button>
+        </div>
+      `;
+    }
+
+    function showAllocationDetails() {
+      alert("In a full application this would open a detailed allocation breakdown modal with sector weights, geographic exposure, and drift analysis.\n\n(Feature ready for expansion following the same organic design language.)");
+    }
+
+    function exportReport() {
+      const btns = event.currentTarget;
+      const originalText = event.target.innerHTML;
+      
+      const toast = document.createElement('div');
+      toast.className = `fixed bottom-8 left-1/2 -translate-x-1/2 flw-card px-6 py-3 flex items-center gap-x-3 shadow-xl z-[200]`;
+      toast.innerHTML = `
+        <i class="fa-solid fa-check-circle text-[#4A7043]"></i>
+        <span class="font-medium">Portfolio report exported as PDF</span>
+      `;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.transition = 'all 0.3s ease';
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    // Initialize everything
+    function initializeDashboard() {
+      initializeTailwind();
+      
+      // Populate table
+      populateHoldingsTable();
+      
+      // Initialize performance chart
+      createPerformanceChart('1Y');
+      
+      // Set initial active period button
+      const initialBtn = document.querySelector('.period-btn[data-period="1Y"]');
+      if (initialBtn) initialBtn.classList.add('active', 'bg-white', 'shadow-sm');
+      
+      // Keyboard support for search
+      document.getElementById('searchInput').addEventListener('focus', function() {
+        this.placeholder = 'Type ticker or company name...';
+      });
+      
+      // Subtle welcome animation for cards
+      setTimeout(() => {
+        document.querySelectorAll('.flw-card').forEach((card, i) => {
+          card.style.transition = `all 0.6s cubic-bezier(0.23, 1.0, 0.32, 1) ${i * 40}ms`;
+        });
+      }, 800);
+      
+      // Console message for developers
+      console.log('%c[Prairie Capital] Organic financial dashboard initialized following Frank Lloyd Wright principles.', 'color:#8C8577; font-size:9px');
+    }
+
+    // Boot application
+    window.onload = initializeDashboard;
+  </script>
+</body>
+</html>
