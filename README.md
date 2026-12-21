@@ -50,10 +50,7 @@ This dashboard treats the screen as a "site" — with a low sheltering navigatio
 3. The skill will be discovered and can be used immediately for UI generation tasks.
 
 ## License
-MIT — Feel free to adapt, extend, and use these esoteric skills in your own projects.
 
-Created with intention following principles of organic architecture. 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
----
-
-*“A building should appear to grow easily from its site and be shaped to harmonize with its surroundings.” — Frank Lloyd Wright*
+Licensed under [MITNC-1.0](LICENSE) (MIT + NO CLAUDE License).
